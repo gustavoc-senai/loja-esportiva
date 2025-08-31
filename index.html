@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundo Esportivo Carvalho</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f4f4f4; }
+header { display:flex; justify-content:space-between; align-items:center; padding:15px 30px; background:#007bff; color:white; position:sticky; top:0; z-index:100; }
+header .logo { font-size:24px; font-weight:bold; }
+nav ul { list-style:none; display:flex; gap:15px; margin:0; padding:0; }
+nav ul li a { color:white; text-decoration:none; font-weight:bold; }
+nav ul li a:hover { text-decoration:underline; }
+section { padding:20px; margin:20px; background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+h2 { text-align:center; margin-bottom:15px; }
+.produtos-container { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
+.produto { width:220px; background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center; padding:10px; transition: transform 0.2s; }
+.produto:hover { transform: translateY(-5px); }
+.produto img { width:100%; border-radius:10px; }
+.produto button { margin-top:10px; padding:8px 12px; border:none; background:#007bff; color:white; border-radius:5px; cursor:pointer; transition: background 0.2s; }
+.produto button:hover { background:#0056b3; }
+#modal, #modal-carrinho, #modal-pagamento { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:1000; }
+.modal-content { background:white; padding:20px; border-radius:10px; width:90%; max-width:500px; position:relative; box-shadow:0 5px 20px rgba(0,0,0,0.3); }
+.close, .close-carrinho, .close-pagamento { position:absolute; top:10px; right:15px; font-size:20px; cursor:pointer; }
+.itens-carrinho { max-height:350px; overflow-y:auto; margin-top:10px; padding-right:5px; }
+.item-carrinho { display:flex; align-items:center; justify-content:space-between; background:#f0f8ff; padding:10px; border-radius:8px; margin-bottom:10px; }
+.item-carrinho img { width:50px; height:50px; object-fit:cover; border-radius:5px; margin-right:10px; border:2px solid #007bff; }
+.item-info { flex:1; display:flex; flex-direction:column; }
+.item-info span { font-weight:bold; color:#007bff; }
+.item-carrinho button { background:#ff4d4d; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; }
+.resumo-carrinho { margin-top:20px; display:flex; justify-content:space-between; align-items:center; font-size:18px; font-weight:bold; border-top:2px solid #007bff; padding-top:10px; }
+.btn-finalizar { background:#28a745; color:white; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-size:16px; }
+.btn-finalizar:hover { background:#218838; }
+footer { text-align:center; padding:20px; background:#e9ecef; margin-top:20px; }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Mundo Esportivo</div>
+    <nav>
+        <ul>
+            <li><a href="#novidades">Novidades</a></li>
+            <li><a href="#mais-vendidos">Mais Vendidos</a></li>
+            <li><a href="#produtos-todos">Todos os Produtos</a></li>
+            <li><a href="#" id="carrinho-btn">Carrinho (<span id="carrinho-count">0</span>)</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section id="novidades">
+    <h2>Novidades</h2>
+    <div class="produtos-container" id="novidades-container"></div>
+</section>
+
+<section id="mais-vendidos">
+    <h2>Mais Vendidos</h2>
+    <div class="produtos-container" id="mais-vendidos-container"></div>
+</section>
+
+<section id="produtos-todos">
+    <h2>Todos os Produtos</h2>
+    <div class="produtos-container" id="todos-container"></div>
+</section>
+
+<footer>
+    <p>&copy; 2025 Mundo Esportivo 🔥 | contato@lojacarvalho.com</p>
+</footer>
+
+<!-- Modais -->
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3 id="modal-nome"></h3>
+        <p id="modal-descricao"></p>
+        <p id="modal-preco"></p>
+        <label for="quantidade">Quantidade:</label>
+        <input type="number" id="quantidade" value="1" min="1" max="10">
+        <button id="add-carrinho-btn">Adicionar ao Carrinho</button>
+    </div>
+</div>
+
+<div id="modal-carrinho" class="modal">
+    <div class="modal-content">
+        <span class="close-carrinho">&times;</span>
+        <h3>Seu Carrinho</h3>
+        <div id="itens-carrinho" class="itens-carrinho"></div>
+        <div class="resumo-carrinho">
+            <p>Total: R$ <span id="total-carrinho">0.00</span></p>
+            <button id="finalizar-compra-btn" class="btn-finalizar">Finalizar Compra</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-pagamento" class="modal">
+    <div class="modal-content">
+        <span class="close-pagamento">&times;</span>
+        <h3>Pagamento</h3>
+        <p>Total a pagar: R$ <span id="total-pagamento">0.00</span></p>
+        <form id="form-pagamento">
+            <label for="nome">Nome no Cartão:</label>
+            <input type="text" id="nome" required>
+            <label for="numero-cartao">Número do Cartão:</label>
+            <input type="text" id="numero-cartao" maxlength="16" required>
+            <label for="validade">Validade (MM/AA):</label>
+            <input type="text" id="validade" maxlength="5" placeholder="MM/AA" required>
+            <label for="cvv">CVV:</label>
+            <input type="text" id="cvv" maxlength="3" required>
+            <button type="submit">Finalizar Pagamento</button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Produtos originais + 10 novos
+const produtosDados = [
+    {nome:"Tênis de Corrida", preco:299.90, descricao:"Tênis confortável para corridas.", categoria:"calcado", imagem:"imagens/tenis_corrida.jpg"},
+    {nome:"Chuteira Profissional", preco:349.90, descricao:"Chuteira de alta performance para gramado.", categoria:"calcado", imagem:"imagens/chuteira.jpg"},
+    {nome:"Camisa de Futebol", preco:149.90, descricao:"Camisa oficial de time de futebol.", categoria:"camisa", imagem:"imagens/camiseta_timao.jpg"},
+    {nome:"Camisa de Treino", preco:129.90, descricao:"Camisa leve para treino diário.", categoria:"camisa", imagem:"imagens/camiseta.jpg"},
+    {nome:"Bola de Basquete", preco:199.90, descricao:"Bola oficial para jogos e treinos.", categoria:"bola", imagem:"imagens/bola_de_basquete.jpg"},
+    {nome:"Bola de Futebol", preco:179.90, descricao:"Bola oficial de futebol.", categoria:"bola", imagem:"imagens/bola_de_futebol.jpg"},
+    {nome:"Mochila Esportiva", preco:99.90, descricao:"Mochila resistente e espaçosa.", categoria:"acessorio", imagem:"imagens/mochila.jpg"},
+    {nome:"Garrafinha de Água", preco:29.90, descricao:"Garrafinha prática para treinos.", categoria:"acessorio", imagem:"imagens/garrafa.jpg"},
+    {nome:"Boné Esportivo", preco:59.90, descricao:"Boné leve e confortável para treino.", categoria:"acessorio", imagem:"imagens/bone.jpg"},
+    {nome:"Meias Esportivas", preco:19.90, descricao:"Meias confortáveis para esporte.", categoria:"acessorio", imagem:"imagens/meias.jpg"},
+    {nome:"Tênis de Treino Moderno", preco:279.90, descricao:"Ténis leve e confortável.", categoria:"calcado", imagem:"imagens/tenis_moderno.jpg"},
+    {nome:"Chuteira Society Profissional", preco:329.90, descricao:"Chuteira para campo sintético.", categoria:"calcado", imagem:"imagens/chuteira_society.jpg"},
+    {nome:"Camisa Dry Fit", preco:139.90, descricao:"Camisa leve e respirável.", categoria:"camisa", imagem:"imagens/camiseta_dry.jpg"},
+    {nome:"Bola de Vôlei Oficial", preco:189.90, descricao:"Bola oficial de vôlei.", categoria:"bola", imagem:"imagens/bola_de_volei.jpg"},
+    {nome:"Fone Esportivo Bluetooth", preco:199.90, descricao:"Fone sem fio para treinos.", categoria:"acessorio", imagem:"imagens/fone_esportivo_bluetooth.jpg"},
+    {nome:"Mochila Compacta de Treino", preco:89.90, descricao:"Mochila pequena para academia.", categoria:"acessorio", imagem:"imagens/mochila_compacta.jpg"},
+    {nome:"Garrafinha Térmica", preco:39.90, descricao:"Garrafa térmica prática.", categoria:"acessorio", imagem:"imagens/garrafinha.jpg"},
+    {nome:"Meias Esportivas Premium", preco:24.90, descricao:"Meias resistentes para treino.", categoria:"acessorio", imagem:"imagens/meias_premium.jpg"},
+    {nome:"Boné Flexível", preco:59.90, descricao:"Boné ajustável para esportes.", categoria:"acessorio", imagem:"imagens/bone_flexivel.jpg"},
+    {nome:"Bola de Handebol", preco:179.90, descricao:"Bola oficial de handebol.", categoria:"bola", imagem:"imagens/bola_de_handebol.jpg"}
+];
+
+const carrinho = [];
+let total = 0;
+const carrinhoCount = document.getElementById('carrinho-count');
+const itensCarrinhoEl = document.getElementById('itens-carrinho');
+const totalCarrinhoEl = document.getElementById('total-carrinho');
+
+const modal = document.getElementById('modal');
+const modalNome = document.getElementById('modal-nome');
+const modalDescricao = document.getElementById('modal-descricao');
+const modalPreco = document.getElementById('modal-preco');
+const quantidadeEl = document.getElementById('quantidade');
+let produtoSelecionado;
+
+function criarProdutoDiv(prod) {
+    const div = document.createElement('div');
+    div.classList.add('produto');
+    div.innerHTML = `<img src="${prod.imagem}" alt="${prod.nome}"><h3>${prod.nome}</h3><p>${prod.descricao}</p><p>R$ ${prod.preco.toFixed(2)}</p><button>Ver Detalhes</button>`;
+    div.querySelector('button').onclick = () => {
+        produtoSelecionado = prod;
+        modalNome.textContent = prod.nome;
+        modalDescricao.textContent = prod.descricao;
+        modalPreco.textContent = `R$ ${prod.preco.toFixed(2)}`;
+        quantidadeEl.value = 1;
+        modal.style.display = 'flex';
+    };
+    return div;
+}
+
+// Preencher seções
+const novidadesContainer = document.getElementById('novidades-container');
+const maisVendidosContainer = document.getElementById('mais-vendidos-container');
+const todosContainer = document.getElementById('todos-container');
+
+// Novidades: últimos 10
+produtosDados.slice(-10).forEach(p => novidadesContainer.appendChild(criarProdutoDiv(p)));
+
+// Mais vendidos: mescla 5 originais + 5 novos
+produtosDados.slice(0,5).concat(produtosDados.slice(-5)).forEach(p => maisVendidosContainer.appendChild(criarProdutoDiv(p)));
+
+// Todos produtos
+produtosDados.forEach(p => todosContainer.appendChild(criarProdutoDiv(p)));
+
+// Modal fechar
+document.querySelector('.close').onclick = () => modal.style.display='none';
+
+// Carrinho
+document.getElementById('add-carrinho-btn').onclick = () => {
+    const qtd = parseInt(quantidadeEl.value);
+    carrinho.push({produto: produtoSelecionado, quantidade: qtd});
+    atualizarCarrinho();
+    modal.style.display='none';
+};
+
+document.getElementById('carrinho-btn').onclick = () => {
+    document.getElementById('modal-carrinho').style.display='flex';
+};
+
+document.querySelector('.close-carrinho').onclick = () => {
+    document.getElementById('modal-carrinho').style.display='none';
+};
+
+function atualizarCarrinho() {
+    itensCarrinhoEl.innerHTML = '';
+    total = 0;
+    carrinho.forEach((item,index) => {
+        const div = document.createElement('div');
+        div.classList.add('item-carrinho');
+        div.innerHTML = `<img src="${item.produto.imagem}" alt="${item.produto.nome}"><div class="item-info"><span>${item.produto.nome}</span><p>Qtd: ${item.quantidade}</p><p>R$ ${(item.produto.preco*item.quantidade).toFixed(2)}</p></div><button onclick="removerCarrinho(${index})">X</button>`;
+        itensCarrinhoEl.appendChild(div);
+        total += item.produto.preco*item.quantidade;
+    });
+    totalCarrinhoEl.textContent = total.toFixed(2);
+    carrinhoCount.textContent = carrinho.reduce((acc,i)=>acc+i.quantidade,0);
+}
+
+window.removerCarrinho = function(index) {
+    carrinho.splice(index,1);
+    atualizarCarrinho();
+};
+
+// Pagamento
+document.getElementById('finalizar-compra-btn').onclick = () => {
+    document.getElementById('total-pagamento').textContent = total.toFixed(2);
+    document.getElementById('modal-pagamento').style.display='flex';
+};
+
+document.querySelector('.close-pagamento').onclick = () => {
+    document.getElementById('modal-pagamento').style.display='none';
+};
+
+document.getElementById('form-pagamento').onsubmit = function(e){
+    e.preventDefault();
+    alert('Pagamento realizado com sucesso!');
+    carrinho.length=0;
+    atualizarCarrinho();
+    document.getElementById('modal-pagamento').style.display='none';
+};
+</script>
+</body>
+</html>
